@@ -1,0 +1,30 @@
+{
+  "name": "",
+  "year": 2026,
+  "compare": 2025,
+  "until": "2026-12-08",
+  "years": {
+    "2025": {
+      "applications": 64,
+      "implied": 0,
+      "rejections": 21,
+      "offers": 1,
+      "no_reply": 42,
+      "rejection_rate": 33,
+      "monthly": {"Jan": 2, "Feb": 3, "Mar": 4, "Apr": 5, "May": 6, "Jun": 9, "Jul": 7, "Aug": 6, "Sep": 8, "Oct": 7, "Nov": 4, "Dec": 3},
+      "channels": {"LinkedIn": 30, "Email": 20, "Careers site": 14},
+      "offer_list": [{"date": "2025-08-19", "company": "Contoso Retail"}]
+    },
+    "2026": {
+      "applications": 180,
+      "implied": 0,
+      "rejections": 47,
+      "offers": 2,
+      "no_reply": 131,
+      "rejection_rate": 26,
+      "monthly": {"Jan": 9, "Feb": 12, "Mar": 28, "Apr": 21, "May": 17, "Jun": 15, "Jul": 19, "Aug": 22, "Sep": 14, "Oct": 8, "Nov": 11, "Dec": 4},
+      "channels": {"Email": 72, "Careers site": 61, "LinkedIn": 47},
+      "offer_list": [{"date": "2026-07-14", "company": "Northwind Analytics"}, {"date": "2026-10-02", "company": "Fabrikam Labs"}]
+    }
+  }
+}

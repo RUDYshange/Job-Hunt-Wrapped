@@ -1,0 +1,14 @@
+# Your Google credentials and sign-in token: never commit these
+credentials.json
+token.json
+client_secret*.json
+
+# Your personal results
+data/
+output/
+
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/

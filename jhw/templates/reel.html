@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px;overflow:hidden;background:#000}
+body{font-family:"Inter","Inter Display","Helvetica Neue",Helvetica,Arial,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+#s{position:relative;width:1080px;height:1350px;padding:70px 80px;display:flex;flex-direction:column}
+.bars{display:flex;gap:10px;margin-bottom:46px}
+.bars div{flex:1;height:7px;border-radius:7px;background:rgba(255,255,255,.3);overflow:hidden}
+.bars i{display:block;height:100%;background:#fff;width:0}
+.label{font-size:28px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;opacity:.75}
+h1{font-size:104px;font-weight:900;letter-spacing:-.04em;line-height:.98;margin-top:22px}
+.cap{font-size:40px;font-weight:600;line-height:1.3;margin-top:30px;min-height:160px}
+.draw{flex:1;position:relative;display:flex;flex-direction:column;justify-content:center}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;font-size:24px;font-weight:600;opacity:.7}
+.big{font-size:400px;font-weight:900;letter-spacing:-.06em;line-height:.85;color:#d7ff3a;transform-origin:left center}
+.unit{font-size:54px;font-weight:800;margin-top:20px}
+.row{display:grid;grid-template-columns:240px 1fr;align-items:center;gap:24px;margin:26px 0}
+.name{font-size:46px;font-weight:800}
+.track{position:relative;height:120px}
+.bar{height:100%;border-radius:999px;width:0}
+.val{position:absolute;top:50%;transform:translateY(-50%);font-size:64px;font-weight:900;padding-left:20px;white-space:nowrap}
+.cols{display:flex;align-items:flex-end;gap:14px;height:620px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.cbar{width:100%;border-radius:12px 12px 4px 4px;height:0}
+.cval{font-size:28px;font-weight:800;margin-bottom:8px}
+.mon{font-size:24px;font-weight:700;margin-top:10px;opacity:.85}
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:16px;width:560px;height:560px}
+.dot{border-radius:50%}
+.stack{display:flex;height:190px;border-radius:28px;overflow:hidden;background:rgba(255,255,255,.08)}
+.seg{height:100%;width:0}
+.leg{display:flex;gap:56px;margin-top:50px}
+.leg b{display:block;font-size:110px;font-weight:900;letter-spacing:-.04em;line-height:1}
+.leg span{font-size:32px;font-weight:700;opacity:.85}
+.card{background:#111;color:#d7ff3a;border-radius:36px;padding:52px 56px;font-size:66px;font-weight:900;letter-spacing:-.02em;line-height:1.05}
+.card small{display:block;color:#fff;font-size:26px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:18px;font-weight:700}
+.prev{font-size:44px;font-weight:800;margin-top:44px}
+</style></head>
+<body><div id="s"></div>
+<script>
+const STATS = __STATS__;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+const mv = (t, a, len = 0.6) => ease((t - a) / len);
+const Y = String(STATS.year), P = STATS.compare ? String(STATS.compare) : null;
+const cur = STATS.years[Y], prev = P ? STATS.years[P] : null;
+const FULL = {Jan:'January',Feb:'February',Mar:'March',Apr:'April',May:'May',Jun:'June',Jul:'July',Aug:'August',Sep:'September',Oct:'October',Nov:'November',Dec:'December'};
+const months = Object.entries(cur.monthly);
+const best = months.reduce((p, m) => (m[1] > p[1] ? m : p), months[0]);
+const ch = Object.entries(cur.channels).sort((a, b) => b[1] - a[1]);
+const silentPct = cur.applications ? Math.round(100 * cur.no_reply / cur.applications) : 0;
+const fmtDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+const period = STATS.until ? `1 Jan to ${fmtDate(STATS.until).replace(/ \d{4}$/, '')} ${Y}` : Y;
+const who = STATS.name ? esc(STATS.name) + "'s" : 'My';
+
+const BG = [
+  'radial-gradient(120% 90% at 85% 10%, #ff4f9a 0%, transparent 55%), linear-gradient(140deg,#3a0ca3,#6c2bd9 55%,#b5179e)',
+  'radial-gradient(90% 80% at 90% 90%, #3b4b00 0%, transparent 60%), #0d0d12',
+  'linear-gradient(150deg,#ff3d2e,#ff7a1a 50%,#ffb800)',
+  'linear-gradient(150deg,#0a3cff,#0a7cff 50%,#00d1c1)',
+  'radial-gradient(90% 90% at 10% 100%, #5a0f3c 0%, transparent 60%), #16101f',
+  'linear-gradient(160deg,#2a2a33,#474757)',
+  'linear-gradient(150deg,#d7ff3a,#ffd400 55%,#ff9f1a)',
+];
+const hbars = (rows, maxv, hot) => rows.map(([n, v]) => `<div class="row"><span class="name">${esc(n)}</span><div class="track"><div class="bar" data-s="${(maxv ? v / maxv : 0) * 0.72}" style="background:${hot(n) ? '#d7ff3a' : 'rgba(255,255,255,.3)'}"></div><span class="val">${v}</span></div></div>`).join('');
+const growBars = (t, el, gap) => el.querySelectorAll('.bar').forEach((b, j) => { const p = mv(t, 0.3 + j * gap, 0.9); b.style.width = b.dataset.s * p * 100 + '%'; const v = b.nextElementSibling; v.style.left = b.dataset.s * p * 100 + '%'; v.style.opacity = p; });
+
+const SLIDES = [
+  {label: `${Y} Wrapped`, h: `${who} job hunt,<br>wrapped`, cap: [`${Y}, in numbers.`, `${cur.applications} applications sent.`],
+   draw: () => `<div class="big">${cur.applications}</div><div class="unit">applications sent</div>`,
+   anim: (t, el) => { const b = el.querySelector('.big'), p = mv(t, 0.2, 1); b.style.opacity = p; b.style.transform = `scale(${0.7 + 0.3 * p})`; el.querySelector('.unit').style.opacity = mv(t, 0.8); }},
+];
+if (prev) SLIDES.push({label: 'Volume', h: prev.applications <= cur.applications ? 'All in' : 'Quality over quantity',
+  cap: prev.applications && cur.applications >= prev.applications
+    ? [`About ${Math.round(cur.applications / prev.applications)} times as many as ${P}.`, `In ${P} it was ${prev.applications}.`]
+    : [`${cur.applications} this year.`, `In ${P} it was ${prev.applications}.`],
+  draw: () => hbars([[Y, cur.applications], [P, prev.applications]], Math.max(cur.applications, prev.applications), (n) => n === Y),
+  anim: (t, el) => growBars(t, el, 1.2)});
+SLIDES.push(
+  {label: 'Peak month', h: 'The busiest<br>month', cap: [`${FULL[best[0]]} was the busiest.`, `${best[1]} applications in one month.`],
+   draw: () => `<div class="cols">${months.map(([m, v]) => `<div class="col" data-hot="${m === best[0]}"><span class="cval">${v}</span><div class="cbar" data-s="${(best[1] ? v / best[1] : 0) * 0.85}" style="background:${m === best[0] ? '#1b0a3a' : 'rgba(255,255,255,.6)'}"></div><span class="mon">${m[0]}</span></div>`).join('')}</div>`,
+   anim: (t, el) => el.querySelectorAll('.col').forEach((c, j) => { const p = mv(t, 0.2 + j * 0.08, 0.5); const b = c.querySelector('.cbar'); b.style.height = b.dataset.s * p * 100 + '%'; c.querySelector('.cval').style.opacity = p; c.style.opacity = c.dataset.hot === 'true' ? 1 : 1 - 0.5 * mv(t, 2.2, 0.5); })},
+  {label: 'Channels', h: 'How I applied', cap: ch.length ? [`${ch[0][0]} led the way with ${ch[0][1]}.`, ch.length > 1 ? `Then ${ch.slice(1).map(([n, v]) => `${n} with ${v}`).join(', ')}.` : ''] : ['No channels found.'],
+   draw: () => hbars(ch.slice(0, 4), ch.length ? ch[0][1] : 0, (n) => ch.length && n === ch[0][0]),
+   anim: (t, el) => growBars(t, el, 0.7)},
+  {label: 'Rejections', h: 'Some doors<br>closed', cap: [`${cur.rejections} said no, about ${cur.rejection_rate} in every 100.`, prev ? `In ${P} it was ${prev.rejection_rate}.` : ''],
+   draw: () => `<div style="display:flex;align-items:center;gap:60px"><div class="dots">${Array.from({length: 100}, (_, k) => `<i class="dot" data-k="${k}" style="background:${k < cur.rejection_rate ? '#ff4f9a' : 'rgba(255,255,255,.14)'}"></i>`).join('')}</div><div><div style="font-size:220px;font-weight:900;color:#ff4f9a;line-height:.9;letter-spacing:-.05em">${cur.rejection_rate}</div><div style="font-size:38px;font-weight:700;max-width:280px">in every 100 got a no</div></div></div>`,
+   anim: (t, el) => { el.querySelectorAll('.dot').forEach((d) => { d.style.transform = `scale(${mv(t, 0.2 + d.dataset.k * 0.025, 0.3)})`; }); el.querySelector('.dots').nextElementSibling.style.opacity = mv(t, 2.4); }},
+  {label: 'Silence', h: 'Most never<br>wrote back', cap: [`${cur.no_reply} applications got no reply.`, `That is about ${silentPct} percent.`],
+   draw: () => `<div class="stack">${[['no_reply', '#fff'], ['rejections', '#ff4f9a'], ['offers', '#d7ff3a']].map(([f, c]) => `<div class="seg" data-s="${cur.applications ? cur[f] / cur.applications * 100 : 0}" style="background:${c}"></div>`).join('')}</div><div class="leg">${[['no_reply', 'No reply', '#fff'], ['rejections', 'Rejected', '#ff4f9a'], ['offers', 'Offer', '#d7ff3a']].map(([f, n, c]) => `<div><b style="color:${c}">${cur[f]}</b><span>${n}</span></div>`).join('')}</div>`,
+   anim: (t, el) => { el.querySelectorAll('.seg').forEach((s, j) => (s.style.width = s.dataset.s * mv(t, 0.3 + j * 0.8, 0.9) + '%')); el.querySelectorAll('.leg > div').forEach((d, j) => (d.style.opacity = mv(t, 0.6 + j * 0.8))); }},
+);
+const win = cur.offer_list[0];
+SLIDES.push(win
+  ? {label: 'The win', h: cur.offers > 1 ? `${cur.offers} people<br>said yes` : 'But someone<br>said yes', dark: true,
+     cap: [`${esc(win.company)} came through in ${new Date(win.date + 'T00:00:00Z').toLocaleDateString('en-GB', {month: 'long', timeZone: 'UTC'})}.`, `Here is to more yeses in ${+Y + 1}.`],
+     draw: () => `<div class="card"><small>${fmtDate(win.date)}</small>${esc(win.company)}</div>${prev ? `<div class="prev">${prev.offers} offer${prev.offers === 1 ? '' : 's'} back in ${P}.</div>` : ''}`,
+     anim: (t, el) => { const c = el.querySelector('.card'), p = mv(t, 0.6, 0.8); c.style.opacity = p; c.style.transform = `translateY(${(1 - p) * 60}px) rotate(${(1 - p) * -4}deg)`; const pv = el.querySelector('.prev'); if (pv) pv.style.opacity = mv(t, 2.6, 0.6); }}
+  : {label: 'Next year', h: 'The yes<br>is coming', dark: true, cap: ['No offer yet, and that is fine.', `${cur.applications} tries is ${cur.applications} reps. Onward to ${+Y + 1}.`],
+     draw: () => `<div class="card"><small>${+Y + 1}</small>Keep sending.</div>`,
+     anim: (t, el) => { const c = el.querySelector('.card'), p = mv(t, 0.6, 0.8); c.style.opacity = p; c.style.transform = `translateY(${(1 - p) * 60}px)`; }});
+
+window.DUR = 5.2;
+window.N = SLIDES.length;
+let built = -1;
+window.render = (i, t) => {
+  const s = SLIDES[i], root = document.getElementById('s');
+  if (built !== i) {
+    const ORDER = {Volume: 1, 'Peak month': 2, Channels: 3, Rejections: 4, Silence: 5};
+    root.style.background = BG[i === 0 ? 0 : i === SLIDES.length - 1 ? 6 : ORDER[s.label] ?? 1];
+    root.style.color = s.dark ? '#111' : '#fff';
+    root.innerHTML = `<div class="bars">${SLIDES.map(() => '<div><i></i></div>').join('')}</div>
+      <p class="label">${s.label}</p><h1>${s.h}</h1>
+      <p class="cap">${s.cap.filter(Boolean).map((c) => `<span>${c} </span>`).join('')}</p>
+      <div class="draw">${s.draw()}</div>
+      <div class="foot"><span>Counted from my inbox · ${period}</span><span>#${Y}Wrapped</span></div>`;
+    if (s.dark) root.querySelectorAll('.bars div').forEach((d) => (d.style.background = 'rgba(0,0,0,.2)'));
+    built = i;
+  }
+  root.querySelectorAll('.bars i').forEach((b, j) => { b.style.width = (j < i ? 100 : j > i ? 0 : Math.min(1, t / DUR) * 100) + '%'; b.style.background = s.dark ? '#111' : '#fff'; });
+  root.querySelectorAll('.cap span').forEach((c, j) => (c.style.opacity = mv(t, 0.1 + j * 1.6, 0.5)));
+  const fadeIn = i === 0 ? 1 : mv(t, 0, 0.35), fadeOut = i === SLIDES.length - 1 ? 1 : 1 - mv(t, DUR - 0.3, 0.3);
+  root.style.opacity = Math.min(fadeIn, fadeOut);
+  s.anim(t, root.querySelector('.draw'));
+};
+</script></body></html>
